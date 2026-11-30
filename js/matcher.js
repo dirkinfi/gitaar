@@ -10,6 +10,8 @@ const ONSET_REFRACTORY_MS = 120;
 // Bij twee snaren tegelijk wachten we iets langer, zodat de meting vooral over de
 // nieuwe aanslag gaat en niet over de vorige noten die nog naklinken.
 const CHORD_MIN_HOLD_MS = 180;
+const CHORD_MISS_MS = 600;
+const WRONG_HOLD_MS = 150;
 
 export class Matcher {
   constructor() {
@@ -31,6 +33,28 @@ export class Matcher {
   setTarget(step) {
     this.step = step;
     this.goodSince = null;
+    // Een fout telt pas na een nieuwe aanslag: de vorige noot die nog naklinkt is geen fout.
+    this.missArmed = false;
+    this.wrongSince = null;
+  }
+
+  // Is de aanslag sinds de laatste onset duidelijk fout? Eén fout per aanslag.
+  checkMiss(frame, onset, loud, pitch) {
+    if (onset) {
+      this.missArmed = true;
+      this.wrongSince = null;
+    }
+    if (!this.missArmed || !this.step || !loud) return false;
+    if (this.step.notes.length > 1) {
+      // Bij twee snaren: fout als het na een halve seconde nog steeds niet goed klinkt.
+      if (frame.t - this.lastOnset < CHORD_MISS_MS) return false;
+    } else {
+      if (pitch === null) return false;
+      if (this.wrongSince === null) this.wrongSince = frame.t;
+      if (frame.t - this.wrongSince < Math.max(this.level.holdMs, WRONG_HOLD_MS)) return false;
+    }
+    this.missArmed = false;
+    return true;
   }
 
   // Het spectrum is altijd nodig: voor dubbelgrepen en om octaaffouten te herstellen.
@@ -68,7 +92,7 @@ export class Matcher {
 
   /**
    * @param {{t:number, rms:number, freq:number, clarity:number, spectrum?:Float32Array, sampleRate?:number, fftSize?:number}} frame
-   * @returns {{hit:boolean, onset:boolean, present:boolean[]|null, pitch:number|null}}
+   * @returns {{hit:boolean, miss:boolean, onset:boolean, present:boolean[]|null, pitch:number|null}}
    */
   feed(frame) {
     const level = this.level;
@@ -95,8 +119,10 @@ export class Matcher {
 
     if (!good) {
       this.goodSince = null;
-      return { hit: false, onset, present, pitch };
+      const miss = this.checkMiss(frame, onset, loud, pitch);
+      return { hit: false, miss, onset, present, pitch };
     }
+    this.wrongSince = null;
     // Na een nieuwe aanslag opnieuw beginnen met tellen: wat er daarvoor klonk telt niet mee.
     if (this.goodSince === null || onset) this.goodSince = frame.t;
     const holdMs = this.step.notes.length > 1 ? Math.max(level.holdMs, CHORD_MIN_HOLD_MS) : level.holdMs;
@@ -104,8 +130,9 @@ export class Matcher {
       this.armed = false;
       this.lastHitMidi = this.step.notes.length === 1 ? heardMidi : null;
       this.goodSince = null;
-      return { hit: true, onset, present, pitch };
+      this.missArmed = false;
+      return { hit: true, miss: false, onset, present, pitch };
     }
-    return { hit: false, onset, present, pitch };
+    return { hit: false, miss: false, onset, present, pitch };
   }
 }

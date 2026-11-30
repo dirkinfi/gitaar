@@ -10,13 +10,32 @@ Een simpele oefenapp voor gitaar op de iPad. De app luistert via de microfoon of
 2. Tik op het deel-icoon en kies **Zet op beginscherm**.
 3. Open de app voortaan via het icoon. De eerste keer vraagt hij of hij de microfoon mag gebruiken: tik op **Sta toe**.
 
-## Wat er nu in zit (stap 1: luistertest)
+## Wat er in zit
 
-- **Wat hoor ik?** laat zien welke noot je speelt, hoe zuiver hij is en waar je hem op de gitaar kunt spelen.
-- **Oefen één stap**: kies een noot of twee snaren tegelijk en kijk of de app hem goed rekent.
+- **Oefeningen**: tik op een oefening. De noot die nu moet licht paars op, goede noten worden groen. Bij een fout schudt de noot en telt de foutenteller op. Aan het eind krijg je sterren (3 sterren bij geen fouten) en confetti.
+- **Timer-oefening**: de tijd loopt vanaf de eerste goede noot tot en met de laatste. De beste tijd wordt op de iPad bewaard en staat op de oefening in de lijst.
+- **Luistertest** (onderaan de lijst): laat zien welke noot de app hoort. Handig om de gevoeligheid uit te proberen.
 - **Instellingen** (tandwiel):
   - *Gevoeligheid*: **Streng** (zuiver en duidelijk), **Normaal** (goede fret, mag iets vals of rommelig) of **Soepel** (ook goed als je vinger op het fretbalkje zit, dus een fret ernaast).
   - *Twee snaren in één haal*: één toon is genoeg, of alle tonen moeten klinken.
+
+## Een oefening toevoegen
+
+Alle oefeningen staan in [`oefeningen.json`](oefeningen.json). Voeg een blok toe, bijvoorbeeld:
+
+```json
+{
+  "titel": "Seven Nation Army",
+  "artiest": "The White Stripes",
+  "uitleg": "Rustig beginnen.",
+  "noten": "A7 A7 A10 A7 A5 A3 A2"
+}
+```
+
+- `titel` en `noten` zijn verplicht, `artiest` en `uitleg` niet.
+- Zet `"timer": true` erbij voor een oefening waarbij de tijd wordt bijgehouden.
+- Een `|` in `noten` is een maatstreep; die is alleen voor de weergave.
+- Let op de komma's tussen de blokken. Na het opslaan (commit op `main`) staat de oefening binnen een paar minuten online.
 
 ## Tab-notatie
 

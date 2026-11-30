@@ -170,3 +170,22 @@ test("meetrillende dikke E-snaar bij de losse dunne e", () => {
   assert.equal(Math.round(correctOctave(spectrumDb(sig), SR, 8192, 52)), 64);
   assert.equal(Math.round(correctOctave(spectrumDb(sig), SR, 8192, 64)), 64);
 });
+
+test("fout gespeelde noot telt als één fout, naklinkende vorige noot niet", () => {
+  const m = new Matcher();
+  m.configure(LEVELS.normaal, "soepel");
+  m.setTarget(parseStep("A4"));
+  const count = (list) =>
+    list.reduce((acc, f) => {
+      const r = m.feed(f);
+      return { hits: acc.hits + (r.hit ? 1 : 0), misses: acc.misses + (r.miss ? 1 : 0) };
+    }, { hits: 0, misses: 0 });
+  assert.deepEqual(count(frames([{ ms: 100, rms: 0.0001 }, { ms: 600, rms: 0.1, midi: 49 }])), { hits: 1, misses: 0 });
+  // Volgende stap is A2, maar A4 klinkt nog na: geen fout.
+  m.setTarget(parseStep("A2"));
+  assert.deepEqual(count(frames([{ ms: 400, rms: 0.02, midi: 49 }])), { hits: 0, misses: 0 });
+  // Nu een verkeerde aanslag (D2): één fout, ook al klinkt hij lang.
+  assert.deepEqual(count(frames([{ ms: 100, rms: 0.0001 }, { ms: 800, rms: 0.1, midi: 52 }])), { hits: 0, misses: 1 });
+  // En dan de goede.
+  assert.deepEqual(count(frames([{ ms: 100, rms: 0.0001 }, { ms: 400, rms: 0.1, midi: 47 }])), { hits: 1, misses: 0 });
+});

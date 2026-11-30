@@ -14,8 +14,18 @@ export class Listener {
   }
 
   // Moet vanuit een tik op een knop worden aangeroepen, anders weigert iPadOS de microfoon.
-  async start() {
-    if (this.running) return;
+  // Twee keer snel achter elkaar aanroepen start maar één keer.
+  start() {
+    if (!this.startPromise) {
+      this.startPromise = this.startOnce().catch((e) => {
+        this.startPromise = null;
+        throw e;
+      });
+    }
+    return this.startPromise;
+  }
+
+  async startOnce() {
     if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("Deze browser kan de microfoon niet gebruiken. Open de app in Safari.");
     }
@@ -48,6 +58,7 @@ export class Listener {
 
   stop() {
     this.running = false;
+    this.startPromise = null;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.ctx?.close();
   }
