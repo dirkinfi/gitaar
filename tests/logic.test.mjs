@@ -154,3 +154,19 @@ test("octaaffouten herstellen", () => {
   assert.equal(fix(45, 45), 45);
   assert.equal(fix(49, 49), 49);
 });
+
+test("meetrillende dikke E-snaar bij de losse dunne e", () => {
+  // Dunne e (E4) hard, dikke E (E2) zachtjes mee (30 dB zachter).
+  const n = 8192;
+  const sig = new Float32Array(n);
+  const add = (midi, amp) => {
+    const f = midiToFreq(midi);
+    for (let h = 1; h <= 6; h++) for (let i = 0; i < n; i++) sig[i] += (amp / h) * Math.sin((2 * Math.PI * f * h * i) / SR);
+  };
+  add(64, 0.3);
+  add(40, 0.01);
+  for (let i = 0; i < n; i++) sig[i] += (Math.random() - 0.5) * 2e-3;
+  assert.equal(Math.round(correctOctave(spectrumDb(sig), SR, 8192, 40)), 64);
+  assert.equal(Math.round(correctOctave(spectrumDb(sig), SR, 8192, 52)), 64);
+  assert.equal(Math.round(correctOctave(spectrumDb(sig), SR, 8192, 64)), 64);
+});

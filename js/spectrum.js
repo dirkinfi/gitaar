@@ -85,34 +85,48 @@ export function notesPresent(spectrumDb, sampleRate, fftSize, midis, level) {
 }
 
 // ---------- Octaaffouten herstellen ----------
-// Toonherkenning zit soms precies een octaaf naast de echte noot, vooral via de iPad-microfoon,
-// die lage tonen slecht oppikt. Het verschil zie je aan de oneven boventonen (1e, 3e, 5e):
-// die heeft alleen de lage noot. Een hoge E (165 Hz) heeft geen energie bij 82 of 247 Hz,
-// een lage E wel.
+// Toonherkenning zit soms een of twee octaven naast de echte noot. Twee oorzaken:
+// - de iPad-microfoon pikt lage tonen slecht op, zodat de grondtoon bijna ontbreekt;
+// - een andere snaar trilt zachtjes mee (bij de dunne e-snaar trilt de dikke E-snaar mee).
+// Het verschil zie je aan de oneven boventonen (1e, 3e, 5e): die heeft alleen de lage noot.
+// Een E4 (330 Hz) heeft geen energie bij 82 of 247 Hz, een E2 wel. Zachtjes meetrillen
+// telt niet: de oneven boventonen moeten in de buurt komen van de sterkste toon.
 
 const LOWEST_GUITAR_MIDI = 40;
-const ODD_HARMONIC_DB = 12;
+const HIGHEST_GUITAR_MIDI = 64 + 19;
+const ODD_HARMONIC_DB = 12; // boven de ruis
+const ODD_HARMONIC_MAX_BELOW_PEAK_DB = 22; // en niet veel zachter dan de sterkste toon
 
-function oddHarmonicsSound(spectrumDb, binHz, floorDb, midi) {
+function strongestPeak(spectrumDb, binHz) {
+  const band = spectrumDb.subarray(Math.round(60 / binHz), Math.round(2000 / binHz));
+  let max = -Infinity;
+  for (let i = 0; i < band.length; i++) if (band[i] > max) max = band[i];
+  return max;
+}
+
+function oddHarmonicsSound(spectrumDb, binHz, floorDb, peakDb, midi) {
   const f0 = midiToFreq(midi);
-  const strengths = [1, 3, 5].map((h) => peakNear(spectrumDb, f0 * h, binHz) - floorDb);
-  return Math.max(...strengths) >= ODD_HARMONIC_DB;
+  const strongest = Math.max(...[1, 3, 5].map((h) => peakNear(spectrumDb, f0 * h, binHz)));
+  return strongest - floorDb >= ODD_HARMONIC_DB && peakDb - strongest <= ODD_HARMONIC_MAX_BELOW_PEAK_DB;
 }
 
 /**
- * Geeft de toonhoogte terug, zo nodig een octaaf verschoven.
+ * Geeft de toonhoogte terug, zo nodig een of twee octaven verschoven.
  * @param {number} midi gemeten toonhoogte als (komma)getal
  * @returns {number}
  */
 export function correctOctave(spectrumDb, sampleRate, fftSize, midi) {
   const binHz = sampleRate / fftSize;
   const floorDb = noiseFloor(spectrumDb, binHz);
-  const rounded = Math.round(midi);
-  // Te laag gemeten: van de gemeten noot klinken de oneven boventonen niet.
-  if (!oddHarmonicsSound(spectrumDb, binHz, floorDb, rounded)) return midi + 12;
-  // Te hoog gemeten: de noot een octaaf lager klinkt wel echt.
-  if (rounded - 12 >= LOWEST_GUITAR_MIDI && oddHarmonicsSound(spectrumDb, binHz, floorDb, rounded - 12)) {
-    return midi - 12;
+  const peakDb = strongestPeak(spectrumDb, binHz);
+  const sounds = (m) => oddHarmonicsSound(spectrumDb, binHz, floorDb, peakDb, m);
+  let result = midi;
+  // Te laag gemeten: van de gemeten noot klinken de oneven boventonen niet (genoeg).
+  for (let i = 0; i < 2 && !sounds(Math.round(result)) && Math.round(result) + 12 <= HIGHEST_GUITAR_MIDI; i++) {
+    result += 12;
   }
+  if (result !== midi) return result;
+  // Te hoog gemeten: de noot een octaaf lager klinkt wel echt.
+  if (Math.round(midi) - 12 >= LOWEST_GUITAR_MIDI && sounds(Math.round(midi) - 12)) return midi - 12;
   return midi;
 }
