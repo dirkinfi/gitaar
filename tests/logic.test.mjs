@@ -153,6 +153,7 @@ test("octaaffouten herstellen", () => {
   assert.equal(fix(64, 64), 64, "hoge e blijft hoge e");
   assert.equal(fix(45, 45), 45);
   assert.equal(fix(49, 49), 49);
+  assert.equal(fix(40, 28), 40, "lager dan de dikke E bestaat niet op de gitaar");
 });
 
 test("meetrillende dikke E-snaar bij de losse dunne e", () => {

@@ -4,6 +4,7 @@ import { LEVELS, describeNote, midiToFreq, noteName, parseStep, positionsFor, st
 
 const PRESETS = ["E0", "A2", "A4", "D2", "D4", "G0", "e0", "G0+B3", "E0+A2"];
 const $ = (id) => document.getElementById(id);
+const MAX_SHOWN_FRET = 6;
 
 // Volume op een logaritmische schaal, zodat zachte tonen ook zichtbaar zijn.
 function volumeToPercent(rms) {
@@ -81,7 +82,10 @@ export function createListenTest({ matcher, settings }) {
       $("heard-freq").textContent = `${midiToFreq(exact).toFixed(1).replace(".", ",")} Hz · ${cents > 0 ? "+" : ""}${cents} cent`;
       $("tuner-needle").style.left = `${50 + cents}%`;
       $("tuner-needle").classList.toggle("in-tune", Math.abs(cents) <= 10);
-      $("heard-positions").textContent = positionsFor(midi)
+      // Alleen fret 0 t/m 6 tonen; hogere frets alleen als de noot nergens lager te spelen is.
+      const low = positionsFor(midi, MAX_SHOWN_FRET);
+      const shown = low.length ? low : positionsFor(midi, 19).slice(-1);
+      $("heard-positions").textContent = shown
         .map((p) => (p.fret === 0 ? `${stringById(p.string).name} los` : `${stringById(p.string).name} fret ${p.fret}`))
         .join(" · ");
     }
