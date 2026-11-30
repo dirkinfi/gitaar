@@ -11,6 +11,8 @@ const ONSET_REFRACTORY_MS = 120;
 // nieuwe aanslag gaat en niet over de vorige noten die nog naklinken.
 const CHORD_MIN_HOLD_MS = 180;
 const CHORD_MISS_MS = 600;
+// Hogere tonen negeren we altijd: de ploink zit daarboven, en fret 0 t/m 12 op de gitaar komt tot ~660 Hz.
+const MAX_FREQ = 700;
 const WRONG_HOLD_MS = 150;
 
 export class Matcher {
@@ -23,6 +25,13 @@ export class Matcher {
     this.armed = true;
     this.lastHitMidi = null;
     this.goodSince = null;
+    this.mutedUntil = -Infinity;
+  }
+
+  // Tijdens het eigen bevestigingsgeluid geen nieuwe aanslagen tellen,
+  // zodat de app de ploink niet als gitaarnoot hoort.
+  muteUntil(t) {
+    this.mutedUntil = t;
   }
 
   configure(level, chordMode) {
@@ -96,9 +105,11 @@ export class Matcher {
    */
   feed(frame) {
     const level = this.level;
-    const onset = this.detectOnset(frame.t, frame.rms);
+    const muted = frame.t < this.mutedUntil;
+    const onset = muted ? false : this.detectOnset(frame.t, frame.rms);
     const loud = frame.rms >= level.minRms;
-    const clearNote = loud && frame.freq > 0 && frame.clarity >= level.minClarity;
+    const clearNote =
+      loud && frame.freq > 0 && frame.freq <= MAX_FREQ && frame.clarity >= level.minClarity;
     const pitch = clearNote ? this.heardPitch(frame) : null;
     const heardMidi = pitch === null ? null : Math.round(pitch);
 
