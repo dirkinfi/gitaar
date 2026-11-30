@@ -379,3 +379,276 @@ legend {
 [hidden] {
   display: none !important;
 }
+
+/* ---------- Kop ---------- */
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.topbar h1 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: inherit;
+  text-decoration: none;
+  font-size: 2rem;
+  line-height: 1;
+}
+
+/* ---------- Oefeningen ---------- */
+
+.exercise-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.exercise-card {
+  display: block;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 20px 22px;
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.1s;
+}
+
+.exercise-card:active {
+  transform: scale(0.98);
+}
+
+.exercise-title {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.exercise-meta {
+  margin: 4px 0 12px;
+  min-height: 1.4em;
+}
+
+.exercise-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.home-footer {
+  margin-top: 28px;
+  text-align: center;
+}
+
+.home-footer a {
+  color: var(--accent);
+}
+
+/* ---------- Oefenen ---------- */
+
+.practice-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.practice-head h2 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.practice-head p {
+  margin: 4px 0 0;
+}
+
+.practice-stats {
+  text-align: right;
+}
+
+.timer {
+  font-size: 2.4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tab {
+  display: flex;
+  overflow-x: auto;
+  margin: 20px 0 8px;
+  padding: 12px 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  scroll-padding: 0 40%;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tab-col {
+  display: grid;
+  grid-template-rows: repeat(6, 40px);
+  flex: 0 0 64px;
+  border-radius: 12px;
+}
+
+.tab-labels {
+  flex-basis: 40px;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--card);
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.tab-labels .tab-cell {
+  background: none;
+}
+
+.tab-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* de snaar: een lijn door het midden van elke cel */
+  background: linear-gradient(var(--border), var(--border)) center / 100% 2px no-repeat;
+}
+
+.tab-bar {
+  flex: 0 0 3px;
+  margin: 18px 4px;
+  background: var(--muted);
+  border-radius: 2px;
+}
+
+.fret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--text);
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.tab-step.current {
+  background: var(--accent-soft);
+}
+
+.tab-step.current .fret {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  transform: scale(1.15);
+  transition: transform 0.15s;
+}
+
+.tab-step.done .fret {
+  border-color: var(--good);
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.tab-step.wrong .fret {
+  animation: shake 0.4s;
+  background: var(--bad);
+  border-color: var(--bad);
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  25% {
+    translate: -6px;
+  }
+  75% {
+    translate: 6px;
+  }
+}
+
+.feedback.bad {
+  color: var(--bad);
+}
+
+.practice-actions {
+  text-align: center;
+}
+
+/* ---------- Resultaat ---------- */
+
+.result {
+  text-align: center;
+  min-width: min(420px, calc(100vw - 80px));
+}
+
+.stars {
+  font-size: 3rem;
+  letter-spacing: 6px;
+  animation: pop 0.5s ease-out;
+}
+
+.result h2 {
+  font-size: 1.8rem;
+  margin: 8px 0;
+}
+
+.result-time {
+  font-size: 3rem;
+  font-weight: 800;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.record {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--good);
+  animation: pop 0.6s ease-out;
+}
+
+.result .dialog-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 1000;
+  display: none;
+}
+
+.confetti.active {
+  display: block;
+}

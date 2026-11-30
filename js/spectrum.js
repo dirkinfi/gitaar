@@ -121,6 +121,8 @@ export function correctOctave(spectrumDb, sampleRate, fftSize, midi) {
   const peakDb = strongestPeak(spectrumDb, binHz);
   const sounds = (m) => oddHarmonicsSound(spectrumDb, binHz, floorDb, peakDb, m);
   let result = midi;
+  // Lager dan de dikke E-snaar kan niet: dan zit de herkenning er zeker een octaaf naast.
+  while (Math.round(result) < LOWEST_GUITAR_MIDI) result += 12;
   // Te laag gemeten: van de gemeten noot klinken de oneven boventonen niet (genoeg).
   for (let i = 0; i < 2 && !sounds(Math.round(result)) && Math.round(result) + 12 <= HIGHEST_GUITAR_MIDI; i++) {
     result += 12;

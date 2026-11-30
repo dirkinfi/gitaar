@@ -65,11 +65,30 @@ export function parseStep(token) {
 }
 
 // Een hele melodie: stappen gescheiden door spaties of nieuwe regels.
+// Een losse | is een maatstreep: alleen voor de weergave.
 export function parseMelody(text) {
-  return text
-    .split(/\s+/)
-    .filter((t) => t.length > 0)
-    .map(parseStep);
+  const steps = [];
+  let barBefore = false;
+  for (const token of text.split(/\s+/).filter((t) => t.length > 0)) {
+    if (token === "|") {
+      barBefore = steps.length > 0;
+      continue;
+    }
+    steps.push({ ...parseStep(token), barBefore });
+    barBefore = false;
+  }
+  if (steps.length === 0) throw new Error("Deze oefening heeft geen noten.");
+  return steps;
+}
+
+// Korte naam voor in de adresbalk en als sleutel voor de beste tijd.
+export function slugify(title) {
+  return title
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 // Beschrijving voor op het scherm, bijvoorbeeld "A-snaar, fret 4".

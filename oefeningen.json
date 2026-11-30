@@ -1,0 +1,29 @@
+[
+  {
+    "titel": "Thriller",
+    "artiest": "Michael Jackson",
+    "noten": "A4 A2 A4 D2 D4 A4 A4"
+  },
+  {
+    "titel": "Timer-oefening",
+    "uitleg": "Fret 2, 3, 4 en 5 op elke snaar, zo snel als je kunt.",
+    "timer": true,
+    "noten": "E2 E3 E4 E5 | A2 A3 A4 A5 | D2 D3 D4 D5 | G2 G3 G4 G5 | B2 B3 B4 B5 | e2 e3 e4 e5"
+  },
+  {
+    "titel": "T.N.T.",
+    "artiest": "AC/DC",
+    "uitleg": "Twee snaren in één haal.",
+    "noten": "E0+A2 E3+A2 A0+D2 A0+D2 E3+A2 E0+A2"
+  },
+  {
+    "titel": "I Gotta Feeling",
+    "artiest": "The Black Eyed Peas",
+    "noten": "G0+B3 G0+B3 G0+B3 G0+B3 D0 D0 D0+G0 D0+G0 | D0 D0 D0 D0 D0 D0 D0 D0 | G0+B0 G0+B0 G0+B0 G0+B0 G0+B0 G0+B0 G0+B0 G0+B0 | D0 D0 D0 D0 D0 D0 D0 D0"
+  },
+  {
+    "titel": "Alle fretten testen",
+    "uitleg": "Per snaar los tot en met fret 6, van dik naar dun. Om te kijken of de app alles goed herkent.",
+    "noten": "E0 E1 E2 E3 E4 E5 E6 | A0 A1 A2 A3 A4 A5 A6 | D0 D1 D2 D3 D4 D5 D6 | G0 G1 G2 G3 G4 G5 G6 | B0 B1 B2 B3 B4 B5 B6 | e0 e1 e2 e3 e4 e5 e6"
+  }
+]
