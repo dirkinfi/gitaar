@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Gitaar</title>
+    <meta name="description" content="Oefen melodietjes op je gitaar: de app luistert of je de goede noot speelt." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Gitaar" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#6d4bd8" />
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>🎸 Gitaar <span class="subtitle">Luistertest</span></h1>
+      <button id="open-settings" class="icon-button" aria-label="Instellingen">⚙️</button>
+    </header>
+
+    <main>
+      <section id="start-screen" class="start">
+        <p class="big">Pak je gitaar erbij!</p>
+        <p>De app luistert via de microfoon welke noot je speelt.</p>
+        <button id="start" class="primary">🎤 Start luisteren</button>
+        <p id="start-error" class="error" hidden></p>
+      </section>
+
+      <div id="test-screen" class="grid" hidden>
+        <section class="card">
+          <h2>Wat hoor ik?</h2>
+          <div class="heard">
+            <div id="heard-note" class="note">–</div>
+            <div id="heard-freq" class="muted">Speel een snaar</div>
+          </div>
+          <div class="tuner" aria-hidden="true">
+            <span>te laag</span>
+            <div class="tuner-track"><div class="tuner-center"></div><div id="tuner-needle" class="tuner-needle"></div></div>
+            <span>te hoog</span>
+          </div>
+          <p id="heard-positions" class="positions">&nbsp;</p>
+          <div class="meter">
+            <label>Volume</label>
+            <div class="bar"><div id="volume-bar"></div><div id="volume-threshold" class="threshold"></div></div>
+          </div>
+          <div class="meter">
+            <label>Duidelijkheid</label>
+            <div class="bar"><div id="clarity-bar"></div><div id="clarity-threshold" class="threshold"></div></div>
+          </div>
+          <p class="muted small">De streepjes laten zien hoe hard en duidelijk het minstens moet zijn bij de gekozen gevoeligheid.</p>
+        </section>
+
+        <section class="card">
+          <h2>Oefen één stap</h2>
+          <div id="presets" class="chips"></div>
+          <form id="custom-form" class="custom">
+            <input id="custom-step" type="text" placeholder="Zelf typen, bijv. A4 of E0+A2" autocapitalize="off" autocomplete="off" spellcheck="false" />
+            <button type="submit">Kies</button>
+          </form>
+          <p id="custom-error" class="error" hidden></p>
+
+          <div id="target" class="target">
+            <div id="target-token" class="target-token">A4</div>
+            <ul id="target-notes" class="target-notes"></ul>
+          </div>
+          <div id="feedback" class="feedback">Speel maar!</div>
+          <p class="muted">Goed gespeeld: <strong id="hit-count">0</strong> keer</p>
+        </section>
+      </div>
+    </main>
+
+    <dialog id="settings">
+      <form method="dialog">
+        <h2>Instellingen</h2>
+        <fieldset>
+          <legend>Gevoeligheid</legend>
+          <div id="level-options"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Twee snaren in één haal</legend>
+          <label class="option"><input type="radio" name="chordMode" value="soepel" /> <span><strong>Eén toon is genoeg</strong><br /><span class="muted">Goed als minstens één van de snaren klinkt.</span></span></label>
+          <label class="option"><input type="radio" name="chordMode" value="streng" /> <span><strong>Alle tonen moeten klinken</strong><br /><span class="muted">Strenger, maar soms keurt de app het onterecht af.</span></span></label>
+        </fieldset>
+        <div class="dialog-actions"><button value="close" class="primary">Klaar</button></div>
+      </form>
+    </dialog>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

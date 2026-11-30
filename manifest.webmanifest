@@ -1,0 +1,16 @@
+{
+  "name": "Gitaar",
+  "short_name": "Gitaar",
+  "description": "Oefen melodietjes op je gitaar: de app luistert of je de goede noot speelt.",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f3fd",
+  "theme_color": "#6d4bd8",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -1,0 +1,73 @@
+// Luistert via de microfoon en levert ongeveer 60 keer per seconde een meting:
+// volume, toonhoogte, hoe duidelijk de toon is, en (als dat nodig is) het spectrum.
+
+import { PitchDetector } from "../vendor/pitchy.js";
+
+const PITCH_SIZE = 2048; // ~43 ms: genoeg voor de dikke E-snaar (82 Hz)
+const SPECTRUM_SIZE = 8192; // ~170 ms: fijn genoeg voor dubbelgrepen, kort genoeg om de vorige noot te vergeten
+
+export class Listener {
+  constructor(onFrame) {
+    this.onFrame = onFrame;
+    this.running = false;
+    this.wantSpectrum = () => false;
+  }
+
+  // Moet vanuit een tik op een knop worden aangeroepen, anders weigert iPadOS de microfoon.
+  async start() {
+    if (this.running) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Deze browser kan de microfoon niet gebruiken. Open de app in Safari.");
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new AudioCtx();
+    this.stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    await this.ctx.resume();
+    const source = this.ctx.createMediaStreamSource(this.stream);
+
+    this.pitchAnalyser = this.ctx.createAnalyser();
+    this.pitchAnalyser.fftSize = PITCH_SIZE;
+    source.connect(this.pitchAnalyser);
+
+    this.spectrumAnalyser = this.ctx.createAnalyser();
+    this.spectrumAnalyser.fftSize = SPECTRUM_SIZE;
+    this.spectrumAnalyser.smoothingTimeConstant = 0;
+    source.connect(this.spectrumAnalyser);
+
+    this.samples = new Float32Array(PITCH_SIZE);
+    this.spectrum = new Float32Array(SPECTRUM_SIZE / 2);
+    this.detector = PitchDetector.forFloat32Array(PITCH_SIZE);
+    this.detector.clarityThreshold = 0.5; // zelf filteren we strenger, per gevoeligheid
+    this.detector.minVolumeAbsolute = 0.001;
+
+    this.running = true;
+    this.loop();
+  }
+
+  stop() {
+    this.running = false;
+    this.stream?.getTracks().forEach((t) => t.stop());
+    this.ctx?.close();
+  }
+
+  loop() {
+    if (!this.running) return;
+    this.pitchAnalyser.getFloatTimeDomainData(this.samples);
+    let sum = 0;
+    for (let i = 0; i < this.samples.length; i++) sum += this.samples[i] * this.samples[i];
+    const rms = Math.sqrt(sum / this.samples.length);
+    const [freq, clarity] = this.detector.findPitch(this.samples, this.ctx.sampleRate);
+
+    const frame = { t: performance.now(), rms, freq, clarity };
+    if (this.wantSpectrum()) {
+      this.spectrumAnalyser.getFloatFrequencyData(this.spectrum);
+      frame.spectrum = this.spectrum;
+      frame.sampleRate = this.ctx.sampleRate;
+      frame.fftSize = SPECTRUM_SIZE;
+    }
+    this.onFrame(frame);
+    requestAnimationFrame(() => this.loop());
+  }
+}
