@@ -5,6 +5,7 @@ import { loadSettings, saveSettings } from "./settings.js";
 import { createListenTest } from "./listen-test.js";
 import { createPractice, loadExercises } from "./practice.js";
 import { bestTime, formatTime } from "./scores.js";
+import { PLOINK_MS, ploink } from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
 const settings = loadSettings();
@@ -19,6 +20,10 @@ let activeScreen = null; // het scherm dat de metingen krijgt
 
 const listener = new Listener((frame) => {
   const result = matcher.feed(frame);
+  if (result.hit && settings.sound) {
+    ploink(listener.ctx);
+    matcher.muteUntil(frame.t + PLOINK_MS + 40);
+  }
   activeScreen?.onFrame(frame, result);
 });
 listener.wantSpectrum = () => matcher.needsSpectrum;
@@ -137,9 +142,11 @@ function buildSettings() {
   const form = $("settings").querySelector("form");
   form.elements.level.value = settings.level;
   form.elements.chordMode.value = settings.chordMode;
+  form.elements.sound.checked = settings.sound;
   form.addEventListener("change", () => {
     settings.level = form.elements.level.value;
     settings.chordMode = form.elements.chordMode.value;
+    settings.sound = form.elements.sound.checked;
     saveSettings(settings);
     applySettings();
   });

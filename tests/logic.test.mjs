@@ -190,3 +190,29 @@ test("fout gespeelde noot telt als één fout, naklinkende vorige noot niet", ()
   // En dan de goede.
   assert.deepEqual(count(frames([{ ms: 100, rms: 0.0001 }, { ms: 400, rms: 0.1, midi: 47 }])), { hits: 1, misses: 0 });
 });
+
+test("eigen ploink telt niet als aanslag of fout", () => {
+  const m = new Matcher();
+  m.configure(LEVELS.normaal, "soepel");
+  m.setTarget(parseStep("A4"));
+  let hits = 0;
+  let misses = 0;
+  const feed = (list) => list.forEach((f) => {
+    const r = m.feed(f);
+    if (r.hit) {
+      hits++;
+      m.muteUntil(f.t + 200);
+      m.setTarget(parseStep("A4")); // volgende stap is dezelfde noot
+    }
+    if (r.miss) misses++;
+  });
+  feed(frames([{ ms: 100, rms: 0.0001 }, { ms: 100, rms: 0.05, midi: 49 }]));
+  assert.equal(hits, 1);
+  // Ploink: hard en hoog, terwijl de A4 nog naklinkt. Geen extra goed, geen fout.
+  feed(frames([{ ms: 160, rms: 0.3, midi: 90 }, { ms: 600, rms: 0.02, midi: 49 }]));
+  assert.equal(hits, 1, "na ploink");
+  assert.equal(misses, 0);
+  // Opnieuw aanslaan: wel goed.
+  feed(frames([{ ms: 100, rms: 0.0001 }, { ms: 300, rms: 0.05, midi: 49 }]));
+  assert.equal(hits, 2);
+});
