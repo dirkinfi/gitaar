@@ -2,8 +2,8 @@
 // Een stap telt pas als goed na een nieuwe aanslag, zodat twee keer dezelfde noot
 // ook echt twee keer aangeslagen moet worden.
 
-import { matchesNote } from "./music.js";
-import { notesPresent } from "./spectrum.js";
+import { freqToMidi, matchesNote, midiToFreq } from "./music.js";
+import { correctOctave, notesPresent } from "./spectrum.js";
 
 const ONSET_WINDOW_MS = 80;
 const ONSET_REFRACTORY_MS = 120;
@@ -33,8 +33,16 @@ export class Matcher {
     this.goodSince = null;
   }
 
+  // Het spectrum is altijd nodig: voor dubbelgrepen en om octaaffouten te herstellen.
   get needsSpectrum() {
-    return Boolean(this.step && this.step.notes.length > 1);
+    return true;
+  }
+
+  // Gemeten toonhoogte als kommagetal, zo nodig een octaaf gecorrigeerd. Null als er niets duidelijks klinkt.
+  heardPitch(frame) {
+    if (!(frame.freq > 0)) return null;
+    const midi = freqToMidi(frame.freq);
+    return frame.spectrum ? correctOctave(frame.spectrum, frame.sampleRate, frame.fftSize, midi) : midi;
   }
 
   // Nieuwe aanslag: het volume springt omhoog ten opzichte van de laatste ~80 ms.
@@ -60,14 +68,15 @@ export class Matcher {
 
   /**
    * @param {{t:number, rms:number, freq:number, clarity:number, spectrum?:Float32Array, sampleRate?:number, fftSize?:number}} frame
-   * @returns {{hit:boolean, onset:boolean, present:boolean[]|null}}
+   * @returns {{hit:boolean, onset:boolean, present:boolean[]|null, pitch:number|null}}
    */
   feed(frame) {
     const level = this.level;
     const onset = this.detectOnset(frame.t, frame.rms);
     const loud = frame.rms >= level.minRms;
     const clearNote = loud && frame.freq > 0 && frame.clarity >= level.minClarity;
-    const heardMidi = clearNote ? Math.round(69 + 12 * Math.log2(frame.freq / 440)) : null;
+    const pitch = clearNote ? this.heardPitch(frame) : null;
+    const heardMidi = pitch === null ? null : Math.round(pitch);
 
     // Weer klaar voor een nieuwe stap na een aanslag, na stilte, of als er een andere noot klinkt.
     if (onset || !loud || this.isOtherNote(heardMidi)) this.armed = true;
@@ -77,7 +86,7 @@ export class Matcher {
     if (this.step && loud) {
       const notes = this.step.notes;
       if (notes.length === 1) {
-        good = clearNote && matchesNote(frame.freq, notes[0].midi, level);
+        good = pitch !== null && matchesNote(midiToFreq(pitch), notes[0].midi, level);
       } else if (frame.spectrum) {
         present = notesPresent(frame.spectrum, frame.sampleRate, frame.fftSize, notes.map((n) => n.midi), level);
         good = this.chordMode === "streng" ? present.every(Boolean) : present.some(Boolean);
@@ -86,7 +95,7 @@ export class Matcher {
 
     if (!good) {
       this.goodSince = null;
-      return { hit: false, onset, present };
+      return { hit: false, onset, present, pitch };
     }
     // Na een nieuwe aanslag opnieuw beginnen met tellen: wat er daarvoor klonk telt niet mee.
     if (this.goodSince === null || onset) this.goodSince = frame.t;
@@ -95,8 +104,8 @@ export class Matcher {
       this.armed = false;
       this.lastHitMidi = this.step.notes.length === 1 ? heardMidi : null;
       this.goodSince = null;
-      return { hit: true, onset, present };
+      return { hit: true, onset, present, pitch };
     }
-    return { hit: false, onset, present };
+    return { hit: false, onset, present, pitch };
   }
 }

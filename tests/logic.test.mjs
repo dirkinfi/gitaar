@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import FFT from "../vendor/fft.js";
 import { LEVELS, matchesNote, midiToFreq, noteName, parseMelody, parseStep, positionsFor } from "../js/music.js";
-import { notesPresent } from "../js/spectrum.js";
+import { correctOctave, notesPresent } from "../js/spectrum.js";
 import { Matcher } from "../js/matcher.js";
 
 const SR = 48000;
@@ -128,4 +128,45 @@ test("te onduidelijk telt niet bij Streng, wel bij Soepel", () => {
   easy.configure(LEVELS.soepel, "soepel");
   easy.setTarget(parseStep("D0"));
   assert.equal(countHits(easy, blurry), 1);
+});
+
+// Zoals de iPad-microfoon: de grondtoon van lage noten komt nauwelijks door.
+function weakFundamental(midi) {
+  const f = midiToFreq(midi);
+  const n = 8192;
+  const out = new Float32Array(n);
+  for (let h = 1; h <= 6; h++) {
+    const a = h === 1 && f < 200 ? 0.002 : 0.3 / h;
+    for (let i = 0; i < n; i++) out[i] += a * Math.sin((2 * Math.PI * f * h * i) / SR);
+  }
+  for (let i = 0; i < n; i++) out[i] += (Math.random() - 0.5) * 2e-3;
+  return out;
+}
+
+test("octaaffouten herstellen", () => {
+  const fix = (played, measured) => Math.round(correctOctave(spectrumDb(weakFundamental(played)), SR, 8192, measured));
+  assert.equal(fix(52, 40), 52, "D-snaar fret 2 te laag gemeten wordt hersteld");
+  assert.equal(fix(52, 64), 52, "D-snaar fret 2 te hoog gemeten wordt hersteld");
+  assert.equal(fix(52, 52), 52);
+  assert.equal(fix(40, 40), 40, "lage E blijft lage E, ook met zwakke grondtoon");
+  assert.equal(fix(40, 52), 40, "lage E te hoog gemeten wordt hersteld");
+  assert.equal(fix(64, 64), 64, "hoge e blijft hoge e");
+  assert.equal(fix(45, 45), 45);
+  assert.equal(fix(49, 49), 49);
+});
+
+test("meetrillende dikke E-snaar bij de losse dunne e", () => {
+  // Dunne e (E4) hard, dikke E (E2) zachtjes mee (30 dB zachter).
+  const n = 8192;
+  const sig = new Float32Array(n);
+  const add = (midi, amp) => {
+    const f = midiToFreq(midi);
+    for (let h = 1; h <= 6; h++) for (let i = 0; i < n; i++) sig[i] += (amp / h) * Math.sin((2 * Math.PI * f * h * i) / SR);
+  };
+  add(64, 0.3);
+  add(40, 0.01);
+  for (let i = 0; i < n; i++) sig[i] += (Math.random() - 0.5) * 2e-3;
+  assert.equal(Math.round(correctOctave(spectrumDb(sig), SR, 8192, 40)), 64);
+  assert.equal(Math.round(correctOctave(spectrumDb(sig), SR, 8192, 52)), 64);
+  assert.equal(Math.round(correctOctave(spectrumDb(sig), SR, 8192, 64)), 64);
 });

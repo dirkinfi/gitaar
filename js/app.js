@@ -1,4 +1,4 @@
-import { LEVELS, describeNote, freqToMidi, noteName, parseStep, positionsFor, stringById } from "./music.js";
+import { LEVELS, describeNote, midiToFreq, noteName, parseStep, positionsFor, stringById } from "./music.js";
 import { Listener } from "./listener.js";
 import { Matcher } from "./matcher.js";
 import { loadSettings, saveSettings } from "./settings.js";
@@ -94,13 +94,12 @@ function showFrame(frame, result) {
   $("volume-bar").style.width = `${volumeToPercent(frame.rms)}%`;
   $("clarity-bar").style.width = `${clarityToPercent(frame.clarity)}%`;
 
-  const clear = frame.rms >= level.minRms && frame.freq > 0 && frame.clarity >= level.minClarity;
-  if (clear) {
-    const exact = freqToMidi(frame.freq);
+  if (result.pitch !== null) {
+    const exact = result.pitch;
     const midi = Math.round(exact);
     const cents = Math.round((exact - midi) * 100);
     $("heard-note").textContent = noteName(midi);
-    $("heard-freq").textContent = `${frame.freq.toFixed(1).replace(".", ",")} Hz · ${cents > 0 ? "+" : ""}${cents} cent`;
+    $("heard-freq").textContent = `${midiToFreq(exact).toFixed(1).replace(".", ",")} Hz · ${cents > 0 ? "+" : ""}${cents} cent`;
     $("tuner-needle").style.left = `${50 + cents}%`;
     $("tuner-needle").classList.toggle("in-tune", Math.abs(cents) <= 10);
     $("heard-positions").textContent = positionsFor(midi)

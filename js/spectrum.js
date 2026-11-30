@@ -24,6 +24,15 @@ function peakNear(spectrumDb, freq, binHz) {
   return best;
 }
 
+// De "ruisvloer": het middelste niveau, maar nooit meer dan 45 dB onder de sterkste toon.
+// Zo telt de uitloop van een harde noot niet mee als tweede noot.
+function noiseFloor(spectrumDb, binHz) {
+  const band = spectrumDb.subarray(binOf(60, binHz), binOf(2000, binHz));
+  let max = -Infinity;
+  for (let i = 0; i < band.length; i++) if (band[i] > max) max = band[i];
+  return Math.max(median(band), max - 45);
+}
+
 function closeInPitch(a, b, semitones) {
   return Math.abs(12 * Math.log2(a / b)) < semitones;
 }
@@ -65,10 +74,7 @@ function noteStrength(spectrumDb, binHz, floorDb, midi, otherMidis) {
  */
 export function notesPresent(spectrumDb, sampleRate, fftSize, midis, level) {
   const binHz = sampleRate / fftSize;
-  const band = spectrumDb.subarray(binOf(60, binHz), binOf(2000, binHz));
-  // De "ruisvloer": het middelste niveau, maar nooit meer dan 45 dB onder de sterkste toon.
-  // Zo telt de uitloop van een harde noot niet mee als tweede noot.
-  const floorDb = Math.max(median(band), Math.max(...band) - 45);
+  const floorDb = noiseFloor(spectrumDb, binHz);
   return midis.map((midi) => {
     const others = midis.filter((m) => m !== midi);
     const candidates = [midi];
@@ -76,4 +82,51 @@ export function notesPresent(spectrumDb, sampleRate, fftSize, midis, level) {
     const strength = Math.max(...candidates.map((m) => noteStrength(spectrumDb, binHz, floorDb, m, others)));
     return strength >= level.chordDb;
   });
+}
+
+// ---------- Octaaffouten herstellen ----------
+// Toonherkenning zit soms een of twee octaven naast de echte noot. Twee oorzaken:
+// - de iPad-microfoon pikt lage tonen slecht op, zodat de grondtoon bijna ontbreekt;
+// - een andere snaar trilt zachtjes mee (bij de dunne e-snaar trilt de dikke E-snaar mee).
+// Het verschil zie je aan de oneven boventonen (1e, 3e, 5e): die heeft alleen de lage noot.
+// Een E4 (330 Hz) heeft geen energie bij 82 of 247 Hz, een E2 wel. Zachtjes meetrillen
+// telt niet: de oneven boventonen moeten in de buurt komen van de sterkste toon.
+
+const LOWEST_GUITAR_MIDI = 40;
+const HIGHEST_GUITAR_MIDI = 64 + 19;
+const ODD_HARMONIC_DB = 12; // boven de ruis
+const ODD_HARMONIC_MAX_BELOW_PEAK_DB = 22; // en niet veel zachter dan de sterkste toon
+
+function strongestPeak(spectrumDb, binHz) {
+  const band = spectrumDb.subarray(Math.round(60 / binHz), Math.round(2000 / binHz));
+  let max = -Infinity;
+  for (let i = 0; i < band.length; i++) if (band[i] > max) max = band[i];
+  return max;
+}
+
+function oddHarmonicsSound(spectrumDb, binHz, floorDb, peakDb, midi) {
+  const f0 = midiToFreq(midi);
+  const strongest = Math.max(...[1, 3, 5].map((h) => peakNear(spectrumDb, f0 * h, binHz)));
+  return strongest - floorDb >= ODD_HARMONIC_DB && peakDb - strongest <= ODD_HARMONIC_MAX_BELOW_PEAK_DB;
+}
+
+/**
+ * Geeft de toonhoogte terug, zo nodig een of twee octaven verschoven.
+ * @param {number} midi gemeten toonhoogte als (komma)getal
+ * @returns {number}
+ */
+export function correctOctave(spectrumDb, sampleRate, fftSize, midi) {
+  const binHz = sampleRate / fftSize;
+  const floorDb = noiseFloor(spectrumDb, binHz);
+  const peakDb = strongestPeak(spectrumDb, binHz);
+  const sounds = (m) => oddHarmonicsSound(spectrumDb, binHz, floorDb, peakDb, m);
+  let result = midi;
+  // Te laag gemeten: van de gemeten noot klinken de oneven boventonen niet (genoeg).
+  for (let i = 0; i < 2 && !sounds(Math.round(result)) && Math.round(result) + 12 <= HIGHEST_GUITAR_MIDI; i++) {
+    result += 12;
+  }
+  if (result !== midi) return result;
+  // Te hoog gemeten: de noot een octaaf lager klinkt wel echt.
+  if (Math.round(midi) - 12 >= LOWEST_GUITAR_MIDI && sounds(Math.round(midi) - 12)) return midi - 12;
+  return midi;
 }
