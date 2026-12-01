@@ -133,6 +133,7 @@ function showScreen(id, subtitle) {
 function route() {
   const hash = location.hash || "#/";
   practice.hide();
+  editor.hide();
   activeScreen = null;
 
   const needsMic = hash.startsWith("#/oefening/") || hash === "#/luistertest";

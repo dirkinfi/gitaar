@@ -596,6 +596,16 @@ a.icon-button {
   transition: transform 0.15s;
 }
 
+.tab-step.playing {
+  background: var(--good-soft);
+}
+
+.tab-step.playing .fret {
+  transform: scale(1.2);
+  border-color: var(--good);
+  transition: transform 0.1s;
+}
+
 .tab-step.done .fret {
   border-color: var(--good);
   background: var(--good-soft);
@@ -626,7 +636,9 @@ a.icon-button {
 }
 
 .practice-actions {
-  text-align: center;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
 }
 
 /* ---------- Resultaat ---------- */
