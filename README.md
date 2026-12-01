@@ -12,7 +12,7 @@ Een simpele oefenapp voor gitaar op de iPad. De app luistert via de microfoon of
 
 ## Wat er in zit
 
-- **Oefeningen**: tik op een oefening. De noot die nu moet licht paars op, goede noten worden groen. Bij een fout schudt de noot en telt de foutenteller op. Aan het eind krijg je sterren (3 sterren bij geen fouten) en confetti.
+- **Oefeningen**: tik op een oefening. De noot die nu moet licht paars op, goede noten worden groen. Bij een fout schudt de noot en telt de foutenteller op. Aan het eind krijg je sterren (3 bij geen fouten, 2 bij 1 tot 4 fouten, anders 1) en confetti. Na elke goede noot klinkt een kort succes-geluid; dat kun je uitzetten in Instellingen.
 - **Timer-oefening**: de tijd loopt vanaf de eerste goede noot tot en met de laatste. De beste tijd wordt op de iPad bewaard en staat op de oefening in de lijst.
 - **Luistertest** (onderaan de lijst): laat zien welke noot de app hoort. Handig om de gevoeligheid uit te proberen.
 - **Instellingen** (tandwiel):

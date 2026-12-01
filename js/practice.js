@@ -100,7 +100,7 @@ export function createPractice({ matcher, onDone }) {
     document.querySelectorAll(".tab-step.current").forEach((c) => c.classList.remove("current"));
     setPrompt("Klaar! 🎉", "good");
 
-    const stars = misses === 0 ? 3 : misses <= 2 ? 2 : 1;
+    const stars = misses === 0 ? 3 : misses <= 4 ? 2 : 1;
     $("result-stars").textContent = "⭐".repeat(stars) + "☆".repeat(3 - stars);
     $("result-title").textContent = stars === 3 ? "Perfect gespeeld!" : stars === 2 ? "Goed gedaan!" : "Gehaald!";
     $("result-detail").textContent =

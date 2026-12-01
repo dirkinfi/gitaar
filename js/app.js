@@ -5,7 +5,7 @@ import { loadSettings, saveSettings } from "./settings.js";
 import { createListenTest } from "./listen-test.js";
 import { createPractice, loadExercises } from "./practice.js";
 import { bestTime, formatTime } from "./scores.js";
-import { PLOINK_MS, ploink } from "./sound.js";
+import { SUCCESS_SOUND_MS, successSound } from "./sound.js";
 
 const $ = (id) => document.getElementById(id);
 const settings = loadSettings();
@@ -21,8 +21,8 @@ let activeScreen = null; // het scherm dat de metingen krijgt
 const listener = new Listener((frame) => {
   const result = matcher.feed(frame);
   if (result.hit && settings.sound) {
-    ploink(listener.ctx);
-    matcher.muteUntil(frame.t + PLOINK_MS + 40);
+    successSound(listener.ctx);
+    matcher.muteUntil(frame.t + SUCCESS_SOUND_MS + 40);
   }
   activeScreen?.onFrame(frame, result);
 });

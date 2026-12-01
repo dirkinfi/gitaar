@@ -11,7 +11,7 @@ const ONSET_REFRACTORY_MS = 120;
 // nieuwe aanslag gaat en niet over de vorige noten die nog naklinken.
 const CHORD_MIN_HOLD_MS = 180;
 const CHORD_MISS_MS = 600;
-// Hogere tonen negeren we altijd: de ploink zit daarboven, en fret 0 t/m 12 op de gitaar komt tot ~660 Hz.
+// Hogere tonen negeren we altijd: het succes-geluid zit daarboven, en fret 0 t/m 12 op de gitaar komt tot ~660 Hz.
 const MAX_FREQ = 700;
 const WRONG_HOLD_MS = 150;
 
@@ -29,7 +29,7 @@ export class Matcher {
   }
 
   // Tijdens het eigen bevestigingsgeluid geen nieuwe aanslagen tellen,
-  // zodat de app de ploink niet als gitaarnoot hoort.
+  // zodat de app het succes-geluid niet als gitaarnoot hoort.
   muteUntil(t) {
     this.mutedUntil = t;
   }
