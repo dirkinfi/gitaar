@@ -1,7 +1,8 @@
 // Scherm "Eigen melodie": invoeren, bekijken, bewaren, delen en kopiëren voor GitHub.
 
 import { deleteMyMelody, githubBlock, saveMyMelody, shareLink, validateMelody } from "./my-melodies.js";
-import { renderTabView } from "./tab-view.js";
+import { markPlaying, renderTabView } from "./tab-view.js";
+import { playMelody } from "./player.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -10,6 +11,11 @@ export function createEditor({ onChange, onPractice, onClose }) {
   let current = null; // de melodie die bewerkt wordt (met id als hij al bewaard is)
   let deleteArmed = false;
   let statusTimer = null;
+  let stopPlaying = null;
+
+  function stopPlayback() {
+    stopPlaying?.();
+  }
 
   function values() {
     return {
@@ -23,19 +29,30 @@ export function createEditor({ onChange, onPractice, onClose }) {
   }
 
   // Controleert en tekent het voorbeeld. Geeft de stappen terug, of null bij een fout.
-  function check({ requireTitle }) {
+  // Tijdens het typen telt het laatste woord pas mee na een spatie (of bij Bewaren),
+  // zodat je geen foutmelding krijgt over een noot die je nog aan het typen bent.
+  function check({ requireTitle, whileTyping = false }) {
     const m = values();
     const error = $("editor-error");
+    let noten = m.noten;
+    if (whileTyping && !/\s$/.test(noten)) noten = noten.replace(/\S+$/, "");
+    if (!noten.trim()) {
+      $("editor-preview").replaceChildren();
+      error.hidden = true;
+      if (!whileTyping && !m.noten.trim()) {
+        error.textContent = "Typ minstens één noot.";
+        error.hidden = !requireTitle;
+      }
+      return null;
+    }
     try {
-      const steps = validateMelody(requireTitle ? m : { ...m, titel: m.titel || "x" });
+      const steps = validateMelody({ ...m, noten, titel: requireTitle ? m.titel : m.titel || "x" });
       error.hidden = true;
       renderTabView($("editor-preview"), steps);
       return steps;
     } catch (e) {
-      const empty = !m.noten.trim();
       error.textContent = e.message;
-      error.hidden = empty && !requireTitle;
-      if (empty) $("editor-preview").replaceChildren();
+      error.hidden = false;
       return null;
     }
   }
@@ -81,7 +98,7 @@ export function createEditor({ onChange, onPractice, onClose }) {
   }
 
   form.addEventListener("input", () => {
-    check({ requireTitle: false });
+    check({ requireTitle: false, whileTyping: true });
     deleteArmed = false;
     $("editor-delete").textContent = "Verwijderen";
   });
@@ -91,7 +108,24 @@ export function createEditor({ onChange, onPractice, onClose }) {
     if (save()) status("Bewaard op dit apparaat ✓");
   });
 
+  $("editor-listen").addEventListener("click", () => {
+    if (stopPlaying) return stopPlayback();
+    const steps = check({ requireTitle: false });
+    if (!steps) return;
+    const button = $("editor-listen");
+    button.textContent = "■ Stop";
+    stopPlaying = playMelody(steps, {
+      onStep: (i) => markPlaying($("editor-preview"), i),
+      onEnd: () => {
+        stopPlaying = null;
+        button.textContent = "🔊 Luister";
+        markPlaying($("editor-preview"), null);
+      },
+    });
+  });
+
   $("editor-practice").addEventListener("click", () => {
+    stopPlayback();
     const saved = save();
     if (saved) onPractice(saved.id);
   });
@@ -135,8 +169,10 @@ export function createEditor({ onChange, onPractice, onClose }) {
   });
 
   return {
+    hide: stopPlayback,
     // melody: bestaande eigen melodie, gedeelde melodie (zonder id) of null voor een nieuwe.
     show(melody, { shared = false } = {}) {
+      stopPlayback();
       current = melody ? { ...melody } : null;
       deleteArmed = false;
       form.elements.titel.value = melody?.titel ?? "";

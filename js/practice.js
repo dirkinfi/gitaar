@@ -3,7 +3,8 @@
 import { describeNote, noteName, parseMelody, slugify } from "./music.js";
 import { bestTime, formatTime, recordTime } from "./scores.js";
 import { confetti } from "./confetti.js";
-import { renderTabView } from "./tab-view.js";
+import { markPlaying, renderTabView } from "./tab-view.js";
+import { playMelody } from "./player.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -15,6 +16,28 @@ export function createPractice({ matcher, onDone }) {
   let firstHitT = null;
   let finished = false;
   let promptTimer = null;
+  let stopPlaying = null;
+
+  // Voorspelen: de app luistert dan even niet, anders hoort hij zijn eigen voorbeeld.
+  function togglePlayback() {
+    if (stopPlaying) return stopPlaying();
+    if (finished) return;
+    matcher.setTarget(null);
+    $("practice-listen").textContent = "■ Stop";
+    setPrompt("Luister goed… 🎧");
+    stopPlaying = playMelody(steps, {
+      onStep: (i) => markPlaying($("tab"), i),
+      onEnd: () => {
+        stopPlaying = null;
+        $("practice-listen").textContent = "🔊 Luister";
+        markPlaying($("tab"), null);
+        if (exercise && !finished) {
+          matcher.muteUntil(performance.now() + 500); // naklinken van het voorbeeld niet meetellen
+          showCurrent();
+        }
+      },
+    });
+  }
 
   function renderTab() {
     renderTabView($("tab"), steps);
@@ -95,7 +118,7 @@ export function createPractice({ matcher, onDone }) {
   }
 
   function onFrame(frame, result) {
-    if (!exercise || finished) return;
+    if (!exercise || finished || stopPlaying) return;
     if (exercise.timer && firstHitT !== null) {
       $("practice-timer").textContent = formatTime(frame.t - firstHitT);
     }
@@ -127,7 +150,11 @@ export function createPractice({ matcher, onDone }) {
     }
   }
 
-  $("practice-restart").addEventListener("click", restart);
+  $("practice-restart").addEventListener("click", () => {
+    stopPlaying?.();
+    restart();
+  });
+  $("practice-listen").addEventListener("click", togglePlayback);
   $("result").addEventListener("close", () => {
     if ($("result").returnValue === "again") restart();
     else onDone();
@@ -145,6 +172,7 @@ export function createPractice({ matcher, onDone }) {
     },
     hide() {
       exercise = null;
+      stopPlaying?.();
       matcher.setTarget(null);
       clearTimeout(promptTimer);
     },

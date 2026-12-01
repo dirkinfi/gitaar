@@ -46,3 +46,14 @@ export function renderTabView(container, steps) {
   });
   container.replaceChildren(...columns);
 }
+
+// Markeert de kolom die nu klinkt (bij afspelen). i = null haalt de markering weg.
+export function markPlaying(container, i) {
+  container.querySelectorAll(".tab-step.playing").forEach((c) => c.classList.remove("playing"));
+  if (i === null) return;
+  const col = container.querySelector(`.tab-step[data-index="${i}"]`);
+  if (col) {
+    col.classList.add("playing");
+    col.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+}
