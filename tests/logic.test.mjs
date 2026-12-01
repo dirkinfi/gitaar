@@ -216,3 +216,34 @@ test("eigen ploink telt niet als aanslag of fout", () => {
   feed(frames([{ ms: 100, rms: 0.0001 }, { ms: 300, rms: 0.05, midi: 49 }]));
   assert.equal(hits, 2);
 });
+
+test("eigen melodieën: bewaren, GitHub-blok en deellink", async () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+  globalThis.location = { href: "https://dirkinfi.github.io/gitaar/#/nieuw" };
+  const mm = await import("../js/my-melodies.js");
+
+  const a = mm.saveMyMelody({ titel: " Smoke ", noten: "D0  D3 D5 |\nD0 D3 D6 D5", timer: true, artiest: "" });
+  mm.saveMyMelody({ titel: "Tweede", noten: "A4 A2" });
+  assert.equal(mm.loadMyMelodies().length, 2, "meerdere melodieën");
+  assert.equal(a.titel, "Smoke");
+  assert.equal(a.noten, "D0 D3 D5 | D0 D3 D6 D5");
+  mm.saveMyMelody({ ...a, titel: "Smoke on the Water" });
+  assert.equal(mm.loadMyMelodies().length, 2, "bijwerken maakt geen nieuwe");
+
+  const block = mm.githubBlock({ ...a, titel: "Smoke on the Water" });
+  assert.deepEqual(JSON.parse(block.replace(/,$/, "")), { titel: "Smoke on the Water", timer: true, noten: "D0 D3 D5 | D0 D3 D6 D5" });
+
+  const link = mm.shareLink({ titel: "Één & twee", noten: "E0+A2 e3" });
+  assert.ok(link.startsWith("https://dirkinfi.github.io/gitaar/#/deel/"));
+  assert.deepEqual(mm.readSharedMelody(link.split("#/deel/")[1]), { titel: "Één & twee", noten: "E0+A2 e3" });
+  assert.equal(mm.readSharedMelody("kapot!!"), null);
+
+  mm.deleteMyMelody(a.id);
+  assert.equal(mm.loadMyMelodies().length, 1);
+  assert.throws(() => mm.validateMelody({ titel: "", noten: "A4" }), /titel/);
+  assert.throws(() => mm.validateMelody({ titel: "x", noten: "A4 X3" }), /X3/);
+});

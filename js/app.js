@@ -6,6 +6,9 @@ import { createListenTest } from "./listen-test.js";
 import { createPractice, loadExercises } from "./practice.js";
 import { bestTime, formatTime } from "./scores.js";
 import { SUCCESS_SOUND_MS, successSound } from "./sound.js";
+import { createEditor } from "./editor.js";
+import { loadMyMelodies, readSharedMelody } from "./my-melodies.js";
+import { parseMelody } from "./music.js";
 
 const $ = (id) => document.getElementById(id);
 const settings = loadSettings();
@@ -13,8 +16,36 @@ const matcher = new Matcher();
 const listenTest = createListenTest({ matcher, settings });
 const practice = createPractice({ matcher, onDone: () => (location.hash = "#/") });
 
-let exercises = [];
+let repoExercises = []; // uit oefeningen.json
 let activeScreen = null; // het scherm dat de metingen krijgt
+
+// Oefeningen uit de repo plus de eigen melodieën op dit apparaat.
+function allExercises() {
+  const mine = [];
+  for (const m of loadMyMelodies()) {
+    try {
+      mine.push({ ...m, local: true, steps: parseMelody(m.noten) });
+    } catch {
+      // Kapotte eigen melodie overslaan; via Bewerken is hij niet meer te bereiken, maar dat kan alleen
+      // gebeuren als de opslag met de hand is aangepast.
+    }
+  }
+  return [...repoExercises, ...mine];
+}
+
+function startMicDuringTap() {
+  // Meteen de microfoon vragen, nu er toch getikt wordt (iPadOS wil dat).
+  if (!listener.running) listener.start().then(route).catch(() => {});
+}
+
+const editor = createEditor({
+  onChange: () => {},
+  onPractice: (id) => {
+    startMicDuringTap();
+    location.hash = `#/oefening/${id}`;
+  },
+  onClose: () => (location.hash = "#/"),
+});
 
 // ---------- Microfoon ----------
 
@@ -49,21 +80,24 @@ $("start").addEventListener("click", startListening);
 
 function renderHome() {
   $("exercise-list").replaceChildren(
-    ...exercises.map((ex) => {
-      const card = document.createElement("a");
+    ...allExercises().map((ex) => {
+      const card = document.createElement("div");
       card.className = "exercise-card";
-      card.href = `#/oefening/${ex.id}`;
+      const link = document.createElement("a");
+      link.className = "exercise-link";
+      link.href = `#/oefening/${ex.id}`;
       const best = ex.timer ? bestTime(ex.id) : null;
-      card.innerHTML = `
+      link.innerHTML = `
         <div class="exercise-title"></div>
         <div class="exercise-meta muted"></div>
         <div class="exercise-badges"></div>`;
-      card.querySelector(".exercise-title").textContent = ex.titel;
-      card.querySelector(".exercise-meta").textContent = [ex.artiest, ex.uitleg].filter(Boolean).join(" · ");
+      link.querySelector(".exercise-title").textContent = ex.titel;
+      link.querySelector(".exercise-meta").textContent = [ex.artiest, ex.uitleg].filter(Boolean).join(" · ");
       const badges = [`${ex.steps.length} noten`];
       if (ex.steps.some((s) => s.notes.length > 1)) badges.push("twee snaren");
       if (ex.timer) badges.push(best === null ? "⏱ timer" : `⏱ record ${formatTime(best)}`);
-      card.querySelector(".exercise-badges").replaceChildren(
+      if (ex.local) badges.push("📱 op dit apparaat");
+      link.querySelector(".exercise-badges").replaceChildren(
         ...badges.map((b) => {
           const span = document.createElement("span");
           span.className = "badge";
@@ -71,10 +105,16 @@ function renderHome() {
           return span;
         }),
       );
-      // Meteen de microfoon vragen, nu er toch getikt wordt (iPadOS wil dat).
-      card.addEventListener("click", () => {
-        if (!listener.running) listener.start().then(route).catch(() => {});
-      });
+      link.addEventListener("click", startMicDuringTap);
+      card.append(link);
+      if (ex.local) {
+        const edit = document.createElement("a");
+        edit.className = "edit-link";
+        edit.href = `#/bewerk/${ex.id}`;
+        edit.setAttribute("aria-label", `${ex.titel} bewerken`);
+        edit.textContent = "✎";
+        card.append(edit);
+      }
       return card;
     }),
   );
@@ -82,7 +122,7 @@ function renderHome() {
 
 // ---------- Schermen wisselen ----------
 
-const SCREENS = ["start-screen", "home-screen", "practice-screen", "listen-screen"];
+const SCREENS = ["start-screen", "home-screen", "practice-screen", "listen-screen", "editor-screen"];
 
 function showScreen(id, subtitle) {
   for (const s of SCREENS) $(s).hidden = s !== id;
@@ -101,8 +141,29 @@ function route() {
     return;
   }
 
+  if (hash === "#/nieuw") {
+    showScreen("editor-screen", "Eigen melodie");
+    editor.show(null);
+    return;
+  }
+  if (hash.startsWith("#/bewerk/")) {
+    const m = loadMyMelodies().find((x) => x.id === hash.slice("#/bewerk/".length));
+    if (m) {
+      showScreen("editor-screen", "Eigen melodie");
+      editor.show(m);
+      return;
+    }
+  }
+  if (hash.startsWith("#/deel/")) {
+    const m = readSharedMelody(hash.slice("#/deel/".length));
+    if (m) {
+      showScreen("editor-screen", "Gedeelde melodie");
+      editor.show(m, { shared: true });
+      return;
+    }
+  }
   if (hash.startsWith("#/oefening/")) {
-    const ex = exercises.find((e) => e.id === hash.slice("#/oefening/".length));
+    const ex = allExercises().find((e) => e.id === hash.slice("#/oefening/".length));
     if (ex) {
       showScreen("practice-screen", "");
       practice.show(ex);
@@ -161,7 +222,7 @@ applySettings();
 
 loadExercises()
   .then(({ exercises: list, problems }) => {
-    exercises = list;
+    repoExercises = list;
     if (problems.length) {
       $("exercise-error").textContent = `Niet alle oefeningen konden worden gelezen: ${problems.join("; ")}`;
       $("exercise-error").hidden = false;
