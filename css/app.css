@@ -535,6 +535,13 @@ a.icon-button {
   background: linear-gradient(var(--border), var(--border)) center / 100% 2px no-repeat;
 }
 
+.tab-beat {
+  flex: 0 0 2px;
+  margin: 24px 3px;
+  background: var(--border);
+  border-radius: 1px;
+}
+
 .tab-bar {
   flex: 0 0 3px;
   margin: 18px 4px;

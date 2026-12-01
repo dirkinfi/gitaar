@@ -28,11 +28,28 @@ export function createPractice({ matcher, onDone }) {
     }
     columns.push(labels);
 
+    // Lengte van elke maat, om lange maten (8 noten of meer) per 4 op te delen.
+    const barLength = [];
+    steps.forEach((step, i) => {
+      const start = i === 0 || step.barBefore ? i : barLength[i - 1].start;
+      barLength[i] = { start };
+    });
+    steps.forEach((step, i) => {
+      barLength[i].size = steps.filter((_, j) => barLength[j].start === barLength[i].start).length;
+    });
+
     steps.forEach((step, i) => {
       if (step.barBefore) {
         const bar = document.createElement("div");
         bar.className = "tab-bar";
         columns.push(bar);
+      }
+      const posInBar = i - barLength[i].start;
+      if (barLength[i].size >= 8 && posInBar > 0 && posInBar % 4 === 0) {
+        // Lichtgrijs tussenstreepje: makkelijker tellen bij veel dezelfde noten achter elkaar.
+        const beat = document.createElement("div");
+        beat.className = "tab-beat";
+        columns.push(beat);
       }
       const col = document.createElement("div");
       col.className = "tab-col tab-step";
