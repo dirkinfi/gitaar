@@ -19,6 +19,15 @@ Een simpele oefenapp voor gitaar op de iPad. De app luistert via de microfoon of
   - *Gevoeligheid*: **Streng** (zuiver en duidelijk), **Normaal** (goede fret, mag iets vals of rommelig) of **Soepel** (ook goed als je vinger op het fretbalkje zit, dus een fret ernaast).
   - *Twee snaren in één haal*: één toon is genoeg, of alle tonen moeten klinken.
 
+## Eigen melodieën in de app
+
+Met **＋ Eigen melodie** (onder de lijst) typ je een melodie in dezelfde notatie als hieronder. Je ziet meteen de tab. De melodie wordt bewaard op dat apparaat (label "op dit apparaat") en is te bewerken via ✎.
+
+- **Deel** maakt een link waar de melodie in zit. Open hem op een ander apparaat en tik op *Bewaren*.
+- **Kopieer voor GitHub** zet het blok op het klembord, klaar om in `oefeningen.json` te plakken. Daarna staat hij op alle apparaten en kun je de eigen versie verwijderen.
+
+Let op: eigen melodieën staan alleen op dat ene apparaat en kunnen verdwijnen als Safari de websitegegevens wist.
+
 ## Een oefening toevoegen
 
 Alle oefeningen staan in [`oefeningen.json`](oefeningen.json). Voeg een blok toe, bijvoorbeeld:

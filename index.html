@@ -35,6 +35,7 @@
       <!-- Lijst met oefeningen -->
       <section id="home-screen" hidden>
         <div id="exercise-list" class="exercise-list"></div>
+        <div class="home-actions"><a class="button primary" href="#/nieuw">＋ Eigen melodie</a></div>
         <p id="exercise-error" class="error" hidden></p>
         <p class="home-footer"><a href="#/luistertest">🎤 Luistertest: welke noot hoort de app?</a></p>
       </section>
@@ -56,6 +57,38 @@
         <div class="practice-actions">
           <button id="practice-restart" type="button">↺ Opnieuw</button>
         </div>
+      </section>
+
+      <!-- Eigen melodie maken of bewerken -->
+      <section id="editor-screen" hidden>
+        <p id="editor-shared" class="notice" hidden>Iemand heeft deze melodie met je gedeeld. Tik op <strong>Bewaren</strong> om hem toe te voegen.</p>
+        <form id="editor-form" class="editor" autocomplete="off">
+          <label class="field">
+            <span>Titel</span>
+            <input name="titel" type="text" placeholder="Bijvoorbeeld: Seven Nation Army" />
+          </label>
+          <label class="field">
+            <span>Artiest <span class="muted">(mag leeg)</span></span>
+            <input name="artiest" type="text" />
+          </label>
+          <label class="field">
+            <span>Noten</span>
+            <textarea name="noten" rows="3" autocapitalize="off" spellcheck="false" placeholder="A4 A2 A4 | D2 D4 | E0+A2"></textarea>
+            <span class="muted small">Snaar + fret, gescheiden door spaties. Snaren: E A D G B e (kleine e is de dunne). Twee snaren tegelijk: E0+A2. Een | is een maatstreep.</span>
+          </label>
+          <label class="option"><input name="timer" type="checkbox" /> <span><strong>Timer</strong> <span class="muted">(tijd bijhouden en record onthouden)</span></span></label>
+          <p id="editor-error" class="error" hidden></p>
+          <div id="editor-preview" class="tab"></div>
+          <div class="editor-actions">
+            <button type="submit" class="primary">Bewaren</button>
+            <button type="button" id="editor-practice">▶ Oefenen</button>
+            <button type="button" id="editor-share">Deel</button>
+            <button type="button" id="editor-copy">Kopieer voor GitHub</button>
+            <button type="button" id="editor-delete" class="danger">Verwijderen</button>
+          </div>
+          <p id="editor-status" class="muted" hidden></p>
+          <textarea id="editor-copy-fallback" class="copy-fallback" readonly hidden></textarea>
+        </form>
       </section>
 
       <!-- Luistertest -->
