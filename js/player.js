@@ -8,9 +8,18 @@ const STRUM_GAP_S = 0.025;
 const RING_S = 1.6;
 
 let ctx = null;
+let shared = () => null;
 const cache = new Map();
 
+// Op de iPad liever één geluidsverbinding voor microfoon én afspelen:
+// een tweede kan de microfoon verstoren.
+export function useSharedContext(getContext) {
+  shared = getContext;
+}
+
 function audioContext() {
+  const common = shared();
+  if (common && common.state !== "closed") return common;
   if (!ctx) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     ctx = new AudioCtx();

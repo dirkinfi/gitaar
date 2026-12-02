@@ -1,6 +1,6 @@
 // Scherm "Luistertest": laat zien welke noot de app hoort, en oefen één losse stap.
 
-import { LEVELS, describeNote, midiToFreq, noteName, parseStep, positionsFor, stringById } from "./music.js";
+import { LEVELS, describeNote, freqToMidi, midiToFreq, noteName, parseStep, positionsFor, stringById } from "./music.js";
 
 const PRESETS = ["E0", "A2", "A4", "D2", "D4", "G0", "e0", "G0+B3", "E0+A2"];
 const $ = (id) => document.getElementById(id);
@@ -16,8 +16,12 @@ function clarityToPercent(clarity) {
   return Math.min(100, Math.max(0, ((clarity - 0.5) / 0.5) * 100));
 }
 
-export function createListenTest({ matcher, settings }) {
+const fmt = (n, d) => n.toFixed(d).replace(".", ",");
+
+export function createListenTest({ matcher, settings, status = () => "" }) {
   let hitCount = 0;
+  let diagAt = 0;
+  let lastHeard = "nog niets gehoord";
   let feedbackTimer = null;
   let step = parseStep("A4");
 
@@ -69,8 +73,26 @@ export function createListenTest({ matcher, settings }) {
     }
   });
 
+  // Meetgegevens: wat de microfoon ruw meet en waarom een toon wel of niet telt.
+  function showDiagnostics(frame, result) {
+    const level = LEVELS[settings.level];
+    if (frame.rms >= level.minRms) {
+      const db = Math.round(20 * Math.log10(frame.rms));
+      const raw = frame.freq > 0 ? `${fmt(frame.freq, 1)} Hz (${noteName(Math.round(freqToMidi(frame.freq)))})` : "geen toon";
+      const verdict =
+        result.pitch !== null
+          ? `herkend: ${noteName(Math.round(result.pitch))}`
+          : `niet herkend: ${result.reason}`;
+      lastHeard = `${raw} · duidelijkheid ${fmt(frame.clarity || 0, 2)} · ${db} dB → ${verdict}`;
+    }
+    if (frame.t - diagAt < 250) return;
+    diagAt = frame.t;
+    $("diag").textContent = `Meetgegevens: ${status()} · ${lastHeard}`;
+  }
+
   function onFrame(frame, result) {
     const level = LEVELS[settings.level];
+    showDiagnostics(frame, result);
     $("volume-bar").style.width = `${volumeToPercent(frame.rms)}%`;
     $("clarity-bar").style.width = `${clarityToPercent(frame.clarity)}%`;
 

@@ -6,9 +6,10 @@ import { midiToFreq } from "./music.js";
 const HARMONICS = 4;
 const OTHER_HARMONICS = 6;
 
+// Middelste waarde. NaN (Safari geeft dat soms) telt niet mee.
 function median(values) {
-  const sorted = Float32Array.from(values).sort();
-  return sorted[Math.floor(sorted.length / 2)];
+  const sorted = Float32Array.from(values).filter((v) => !Number.isNaN(v)).sort();
+  return sorted.length ? sorted[Math.floor(sorted.length / 2)] : -Infinity;
 }
 
 function binOf(freq, binHz) {
@@ -121,6 +122,11 @@ export function correctOctave(spectrumDb, sampleRate, fftSize, midi) {
   const peakDb = strongestPeak(spectrumDb, binHz);
   const sounds = (m) => oddHarmonicsSound(spectrumDb, binHz, floorDb, peakDb, m);
   let result = midi;
+  // Geen bruikbaar spectrum (bijvoorbeeld alleen -Infinity, zoals Safari soms geeft): niets verschuiven.
+  if (!Number.isFinite(floorDb) || !Number.isFinite(peakDb) || !Number.isFinite(midi)) {
+    while (Number.isFinite(result) && Math.round(result) < LOWEST_GUITAR_MIDI) result += 12;
+    return result;
+  }
   // Lager dan de dikke E-snaar kan niet: dan zit de herkenning er zeker een octaaf naast.
   while (Math.round(result) < LOWEST_GUITAR_MIDI) result += 12;
   // Te laag gemeten: van de gemeten noot klinken de oneven boventonen niet (genoeg).

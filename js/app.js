@@ -6,6 +6,7 @@ import { createListenTest } from "./listen-test.js";
 import { createPractice, loadExercises } from "./practice.js";
 import { bestTime, formatTime } from "./scores.js";
 import { SUCCESS_SOUND_MS, successSound } from "./sound.js";
+import { useSharedContext } from "./player.js";
 import { createEditor } from "./editor.js";
 import { loadMyMelodies, readSharedMelody } from "./my-melodies.js";
 import { parseMelody } from "./music.js";
@@ -13,7 +14,7 @@ import { parseMelody } from "./music.js";
 const $ = (id) => document.getElementById(id);
 const settings = loadSettings();
 const matcher = new Matcher();
-const listenTest = createListenTest({ matcher, settings });
+const listenTest = createListenTest({ matcher, settings, status: () => listener.status() });
 const practice = createPractice({ matcher, onDone: () => (location.hash = "#/") });
 
 let repoExercises = []; // uit oefeningen.json
@@ -58,6 +59,7 @@ const listener = new Listener((frame) => {
   activeScreen?.onFrame(frame, result);
 });
 listener.wantSpectrum = () => matcher.needsSpectrum;
+useSharedContext(() => listener.ctx);
 
 async function startListening() {
   const error = $("start-error");

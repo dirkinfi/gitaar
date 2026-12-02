@@ -52,8 +52,30 @@ export class Listener {
     this.detector.clarityThreshold = 0.5; // zelf filteren we strenger, per gevoeligheid
     this.detector.minVolumeAbsolute = 0.001;
 
+    // iPadOS zet het geluid soms stil (ander geluid, app even weg, scherm uit).
+    // Bij de volgende tik of terugkomst starten we het weer.
+    const wake = () => this.wake();
+    document.addEventListener("pointerdown", wake, true);
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("pageshow", wake);
+
     this.running = true;
     this.loop();
+  }
+
+  wake() {
+    if (this.ctx && this.ctx.state !== "running" && this.ctx.state !== "closed") this.ctx.resume().catch(() => {});
+  }
+
+  // Korte beschrijving voor de luistertest, om problemen op te sporen.
+  status() {
+    if (!this.ctx) return "microfoon nog niet gestart";
+    const track = this.stream?.getAudioTracks()[0];
+    const settings = track?.getSettings?.() ?? {};
+    const parts = [`${this.ctx.sampleRate} Hz`, `geluid: ${this.ctx.state}`];
+    if (settings.sampleRate && settings.sampleRate !== this.ctx.sampleRate) parts.push(`microfoon ${settings.sampleRate} Hz`);
+    if (track) parts.push(`microfoon: ${track.readyState}${track.muted ? ", gedempt" : ""}`);
+    return parts.join(" · ");
   }
 
   stop() {
