@@ -35,7 +35,14 @@ export class Listener {
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    this.ctx = new AudioCtx();
+    // Dezelfde samplerate als de microfoon: als die verschillen, rekent iPadOS soms verkeerd om
+    // en klinkt alles een stukje hoger of lager (de app hoort dan verkeerde noten).
+    const micRate = this.stream.getAudioTracks()[0]?.getSettings?.().sampleRate;
+    try {
+      this.ctx = micRate ? new AudioCtx({ sampleRate: micRate }) : new AudioCtx();
+    } catch {
+      this.ctx = new AudioCtx();
+    }
     await this.ctx.resume().catch(() => {});
     const source = this.ctx.createMediaStreamSource(this.stream);
     this.source = source;
@@ -109,7 +116,7 @@ export class Listener {
     const track = this.stream?.getAudioTracks()[0];
     const settings = track?.getSettings?.() ?? {};
     const parts = [`${this.ctx.sampleRate} Hz`, `geluid: ${this.ctx.state}`];
-    if (settings.sampleRate && settings.sampleRate !== this.ctx.sampleRate) parts.push(`microfoon ${settings.sampleRate} Hz`);
+    parts.push(`microfoon ${settings.sampleRate ? `${settings.sampleRate} Hz` : "onbekend"}`);
     if (track) parts.push(`microfoon: ${track.readyState}${track.muted ? ", gedempt" : ""}`);
     if (this.micDead) parts.push("microfoon geeft stilte, tik op het scherm");
     if (this.restarts) parts.push(`${this.restarts}× herstart`);
