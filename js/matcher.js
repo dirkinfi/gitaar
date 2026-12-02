@@ -75,7 +75,9 @@ export class Matcher {
   heardPitch(frame) {
     if (!(frame.freq > 0)) return null;
     const midi = freqToMidi(frame.freq);
-    return frame.spectrum ? correctOctave(frame.spectrum, frame.sampleRate, frame.fftSize, midi) : midi;
+    if (!frame.spectrum) return midi;
+    const corrected = correctOctave(frame.spectrum, frame.sampleRate, frame.fftSize, midi);
+    return Number.isFinite(corrected) ? corrected : midi;
   }
 
   // Nieuwe aanslag: het volume springt omhoog ten opzichte van de laatste ~80 ms.
@@ -101,16 +103,24 @@ export class Matcher {
 
   /**
    * @param {{t:number, rms:number, freq:number, clarity:number, spectrum?:Float32Array, sampleRate?:number, fftSize?:number}} frame
-   * @returns {{hit:boolean, miss:boolean, onset:boolean, present:boolean[]|null, pitch:number|null}}
+   * @returns {{hit:boolean, miss:boolean, onset:boolean, present:boolean[]|null, pitch:number|null, reason:string|null}}
    */
   feed(frame) {
     const level = this.level;
     const muted = frame.t < this.mutedUntil;
     const onset = muted ? false : this.detectOnset(frame.t, frame.rms);
     const loud = frame.rms >= level.minRms;
-    const clearNote =
-      loud && frame.freq > 0 && frame.freq <= MAX_FREQ && frame.clarity >= level.minClarity;
-    const pitch = clearNote ? this.heardPitch(frame) : null;
+    const reason = !loud
+      ? "te zacht"
+      : !(frame.freq > 0)
+        ? "geen toon"
+        : frame.freq > MAX_FREQ
+          ? "te hoog"
+          : frame.clarity < level.minClarity
+            ? "te onduidelijk"
+            : null;
+    let pitch = reason === null ? this.heardPitch(frame) : null;
+    if (pitch !== null && !Number.isFinite(pitch)) pitch = null;
     const heardMidi = pitch === null ? null : Math.round(pitch);
 
     // Weer klaar voor een nieuwe stap na een aanslag, na stilte, of als er een andere noot klinkt.
@@ -131,7 +141,7 @@ export class Matcher {
     if (!good) {
       this.goodSince = null;
       const miss = this.checkMiss(frame, onset, loud, pitch);
-      return { hit: false, miss, onset, present, pitch };
+      return { hit: false, miss, onset, present, pitch, reason };
     }
     this.wrongSince = null;
     // Na een nieuwe aanslag opnieuw beginnen met tellen: wat er daarvoor klonk telt niet mee.
@@ -142,8 +152,8 @@ export class Matcher {
       this.lastHitMidi = this.step.notes.length === 1 ? heardMidi : null;
       this.goodSince = null;
       this.missArmed = false;
-      return { hit: true, miss: false, onset, present, pitch };
+      return { hit: true, miss: false, onset, present, pitch, reason };
     }
-    return { hit: false, miss: false, onset, present, pitch };
+    return { hit: false, miss: false, onset, present, pitch, reason };
   }
 }
