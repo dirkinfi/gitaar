@@ -106,7 +106,7 @@ export const LEVELS = {
     centsTolerance: 30,
     fretTolerance: 0,
     minClarity: 0.92,
-    minRms: 0.01,
+    minRms: 0.006, // ~-44 dB
     holdMs: 120,
     onsetRatio: 2.0,
     chordDb: 18,
@@ -117,7 +117,7 @@ export const LEVELS = {
     centsTolerance: 50,
     fretTolerance: 0,
     minClarity: 0.85,
-    minRms: 0.005,
+    minRms: 0.003, // ~-50 dB: de iPad-microfoon is zacht
     holdMs: 80,
     onsetRatio: 1.7,
     chordDb: 14,
@@ -128,7 +128,7 @@ export const LEVELS = {
     centsTolerance: 50,
     fretTolerance: 1,
     minClarity: 0.75,
-    minRms: 0.003,
+    minRms: 0.002, // ~-54 dB
     holdMs: 50,
     onsetRatio: 1.5,
     chordDb: 10,

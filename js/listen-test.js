@@ -87,7 +87,8 @@ export function createListenTest({ matcher, settings, status = () => "" }) {
     }
     if (frame.t - diagAt < 250) return;
     diagAt = frame.t;
-    $("diag").textContent = `Meetgegevens: ${status()} · ${lastHeard}`;
+    const nowDb = frame.rms > 0 ? `${Math.round(20 * Math.log10(frame.rms))} dB` : "stilte (0)";
+    $("diag").textContent = `Meetgegevens: ${status()} · nu ${nowDb} · laatste toon: ${lastHeard}`;
   }
 
   function onFrame(frame, result) {
